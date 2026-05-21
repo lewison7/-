@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧋 每日饮品记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 头部样式 */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        /* 统计卡片 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card .label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 表单区域 */
+        .form-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            height: fit-content;
+        }
+
+        .form-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 分类标签 */
+        .category-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .category-tab {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .category-tab:hover {
+            background: #e0e0e0;
+        }
+
+        .category-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .category-tab.milktea.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .category-tab.coffee.active {
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+        }
+
+        /* 饮品类型选择 */
+        .drink-types {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            max-height: 320px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .drink-types {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .drink-type-option {
+            cursor: pointer;
+            border: 3px solid transparent;
+            border-radius: 16px;
+            padding: 12px 8px;
+            text-align: center;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        .drink-type-option:hover {
+            background: #e9ecef;
+            transform: translateY(-3px);
+        }
+
+        .drink-type-option.selected {
+            border-color: #667eea;
+            background: #f0f0ff;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .drink-type-option img {
+            width: 55px;
+            height: 55px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .drink-type-option span {
+            display: block;
+            font-size: 0.8em;
+            color: #555;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* 配料选择 */
+        .toppings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .topping-tag {
+            padding: 8px 15px;
+            background: #f0f0f0;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+
+        .topping-tag:hover {
+            background: #e0e0e0;
+        }
+
+        .topping-tag.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 记录列表 */
+        .records-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .records-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .records-list {
+            max-height: 700px;
+            overflow-y: auto;
+        }
+
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.3s;
+        }
+
+        .record-item:hover {
+            background: #f8f9fa;
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 15px;
+            margin-right: 20px;
+            object-fit: cover;
+        }
+
+        .record-info {
+            flex: 1;
+        }
+
+        .record-info h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .record-info .details {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+
+        .record-info .toppings-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .record-info .topping-item {
+            padding: 3px 10px;
+            background: #e8e4ff;
+            color: #667eea;
+            border-radius: 15px;
+            font-size: 0.8em;
+        }
+
+        .record-meta {
+            text-align: right;
+        }
+
+        .record-meta .price {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .record-meta .date {
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .delete-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 15px;
+            transition: background 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #ff5252;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        /* 动画 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .record-item {
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* 分类标题 */
+        .category-title {
+            font-size: 0.75em;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            padding-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🧋 每日饮品记录</h1>
+            <p>记录每一杯奶茶和咖啡的快乐时光</p>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="icon">🥤</div>
+                <div class="number" id="totalCount">0</div>
+                <div class="label">总杯数</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">💰</div>
+                <div class="number" id="totalSpent">¥0</div>
+                <div class="label">总花费</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">📅</div>
+                <div class="number" id="thisMonth">0</div>
+                <div class="label">本月杯数</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">⭐</div>
+                <div class="number" id="favoriteType">-</div>
+                <div class="label">最爱饮品</div>
+            </div>
+        </div>
+
+        <!-- 主内容 -->
+        <div class="main-content">
+            <!-- 表单区域 -->
+            <div class="form-section">
+                <h2>📝 添加新记录</h2>
+                
+                <form id="drinkForm">
+                    <!-- 分类切换 -->
+                    <div class="category-tabs">
+                        <button type="button" class="category-tab milktea active" data-category="milktea">🧋 奶茶</button>
+                        <button type="button" class="category-tab coffee" data-category="coffee">☕ 咖啡</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label>选择饮品类型</label>
+                        <div class="drink-types" id="drinkTypes">
+                            <!-- 奶茶选项 -->
+                            <div class="drink-type-option" data-type="珍珠奶茶" data-icon="icons/milk-tea-1.jpg" data-category="milktea">
+                                <img src="icons/milk-tea-1.jpg" alt="珍珠奶茶">
+                                <span>珍珠奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="水果茶" data-icon="icons/fruit-tea-2.jpg" data-category="milktea">
+                                <img src="icons/fruit-tea-2.jpg" alt="水果茶">
+                                <span>水果茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="抹茶拿铁" data-icon="icons/matcha-3.jpg" data-category="milktea">
+                                <img src="icons/matcha-3.jpg" alt="抹茶拿铁">
+                                <span>抹茶拿铁</span>
+                            </div>
+                            <div class="drink-type-option" data-type="芋泥奶茶" data-icon="icons/taro-4.jpg" data-category="milktea">
+                                <img src="icons/taro-4.jpg" alt="芋泥奶茶">
+                                <span>芋泥奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="黑糖奶茶" data-icon="icons/brown-sugar-5.jpg" data-category="milktea">
+                                <img src="icons/brown-sugar-5.jpg" alt="黑糖奶茶">
+                                <span>黑糖奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="芝士茶" data-icon="icons/cheese-tea-6.jpg" data-category="milktea">
+                                <img src="icons/cheese-tea-6.jpg" alt="芝士茶">
+                                <span>芝士茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="泰式奶茶" data-icon="icons/thai-tea-7.jpg" data-category="milktea">
+                                <img src="icons/thai-tea-7.jpg" alt="泰式奶茶">
+                                <span>泰式奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="乌龙奶茶" data-icon="icons/oolong-8.jpg" data-category="milktea">
+                                <img src="icons/oolong-8.jpg" alt="乌龙奶茶">
+                                <span>乌龙奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="茉莉奶茶" data-icon="icons/jasmine-9.jpg" data-category="milktea">
+                                <img src="icons/jasmine-9.jpg" alt="茉莉奶茶">
+                                <span>茉莉奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="巧克力奶茶" data-icon="icons/chocolate-10.jpg" data-category="milktea">
+                                <img src="icons/chocolate-10.jpg" alt="巧克力奶茶">
+                                <span>巧克力奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="生椰奶茶" data-icon="icons/coconut-11.jpg" data-category="milktea">
+                                <img src="icons/coconut-11.jpg" alt="生椰奶茶">
+                                <span>生椰奶茶</span>
+                            </div>
+                            <div class="drink-type-option" data-type="蜂蜜柠檬茶" data-icon="icons/honey-lemon-12.jpg" data-category="milktea">
+                                <img src="icons/honey-lemon-12.jpg" alt="蜂蜜柠檬茶">
+                                <span>蜂蜜柠檬茶</span>
+                            </div>
+                            <!-- 咖啡选项 -->
+                            <div class="drink-type-option" data-type="意式浓缩" data-icon="icons/espresso-1.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/espresso-1.jpg" alt="意式浓缩">
+                                <span>意式浓缩</span>
+                            </div>
+                            <div class="drink-type-option" data-type="美式咖啡" data-icon="icons/americano-2.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/americano-2.jpg" alt="美式咖啡">
+                                <span>美式咖啡</span>
+                            </div>
+                            <div class="drink-type-option" data-type="拿铁" data-icon="icons/latte-3.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/latte-3.jpg" alt="拿铁">
+                                <span>拿铁</span>
+                            </div>
+                            <div class="drink-type-option" data-type="卡布奇诺" data-icon="icons/cappuccino-4.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/cappuccino-4.jpg" alt="卡布奇诺">
+                                <span>卡布奇诺</span>
+                            </div>
+                            <div class="drink-type-option" data-type="摩卡" data-icon="icons/mocha-5.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/mocha-5.jpg" alt="摩卡">
+                                <span>摩卡</span>
+                            </div>
+                            <div class="drink-type-option" data-type="玛奇朵" data-icon="icons/macchiato-6.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/macchiato-6.jpg" alt="玛奇朵">
+                                <span>玛奇朵</span>
+                            </div>
+                            <div class="drink-type-option" data-type="冷萃咖啡" data-icon="icons/cold-brew-7.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/cold-brew-7.jpg" alt="冷萃咖啡">
+                                <span>冷萃咖啡</span>
+                            </div>
+                            <div class="drink-type-option" data-type="星冰乐" data-icon="icons/frappe-8.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/frappe-8.jpg" alt="星冰乐">
+                                <span>星冰乐</span>
+                            </div>
+                            <div class="drink-type-option" data-type="馥芮白" data-icon="icons/flat-white-9.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/flat-white-9.jpg" alt="馥芮白">
+                                <span>馥芮白</span>
+                            </div>
+                            <div class="drink-type-option" data-type="阿芙佳朵" data-icon="icons/affogato-10.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/affogato-10.jpg" alt="阿芙佳朵">
+                                <span>阿芙佳朵</span>
+                            </div>
+                            <div class="drink-type-option" data-type="爱尔兰咖啡" data-icon="icons/irish-11.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/irish-11.jpg" alt="爱尔兰咖啡">
+                                <span>爱尔兰咖啡</span>
+                            </div>
+                            <div class="drink-type-option" data-type="可塔朵" data-icon="icons/cortado-12.jpg" data-category="coffee" style="display:none;">
+                                <img src="icons/cortado-12.jpg" alt="可塔朵">
+                                <span>可塔朵</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="brand">品牌/店铺</label>
+                        <input type="text" id="brand" placeholder="例如：喜茶、星巴克、瑞幸..." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="price">价格 (元)</label>
+                        <input type="number" id="price" placeholder="例如：28" min="0" step="0.1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>配料选择</label>
+                        <div class="toppings">
+                            <span class="topping-tag" data-topping="珍珠">🧋 珍珠</span>
+                            <span class="topping-tag" data-topping="椰果">🥥 椰果</span>
+                            <span class="topping-tag" data-topping="布丁">🍮 布丁</span>
+                            <span class="topping-tag" data-topping="芋圆">🟣 芋圆</span>
+                            <span class="topping-tag" data-topping="红豆">🔴 红豆</span>
+                            <span class="topping-tag" data-topping="仙草">🌿 仙草</span>
+                            <span class="topping-tag" data-topping="奶盖">☁️ 奶盖</span>
+                            <span class="topping-tag" data-topping="燕麦">🌾 燕麦</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sugar">甜度</label>
+                        <select id="sugar">
+                            <option value="无糖">无糖</option>
+                            <option value="三分糖">三分糖</option>
+                            <option value="五分糖" selected>五分糖</option>
+                            <option value="七分糖">七分糖</option>
+                            <option value="全糖">全糖</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ice">温度</label>
+                        <select id="ice">
+                            <option value="正常冰">正常冰 🧊</option>
+                            <option value="少冰">少冰 🧊</option>
+                            <option value="去冰">去冰</option>
+                            <option value="常温">常温</option>
+                            <option value="温热">温热 🔥</option>
+                            <option value="热">热 🔥🔥</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="note">备注 (可选)</label>
+                        <input type="text" id="note" placeholder="记录一下心情或评价...">
+                    </div>
+
+                    <button type="submit" class="submit-btn">✨ 添加记录</button>
+                </form>
+            </div>
+
+            <!-- 记录列表 -->
+            <div class="records-section">
+                <h2>📋 我的饮品记录</h2>
+                <div class="records-list" id="recordsList">
+                    <div class="empty-state">
+                        <div class="icon">🧋</div>
+                        <p>还没有记录哦，快来添加第一杯饮品吧！</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let records = JSON.parse(localStorage.getItem('drinkRecords')) || [];
+        let selectedType = null;
+        let selectedToppings = [];
+        let currentCategory = 'milktea';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            renderRecords();
+            updateStats();
+            setupEventListeners();
+        });
+
+        // 设置事件监听
+        function setupEventListeners() {
+            // 分类切换
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentCategory = this.dataset.category;
+                    filterDrinkTypes();
+                });
+            });
+
+            // 饮品类型选择
+            document.querySelectorAll('.drink-type-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.drink-type-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedType = {
+                        name: this.dataset.type,
+                        icon: this.dataset.icon,
+                        category: this.dataset.category
+                    };
+                });
+            });
+
+            // 配料选择
+            document.querySelectorAll('.topping-tag').forEach(tag => {
+                tag.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const topping = this.dataset.topping;
+                    if (this.classList.contains('selected')) {
+                        selectedToppings.push(topping);
+                    } else {
+                        selectedToppings = selectedToppings.filter(t => t !== topping);
+                    }
+                });
+            });
+
+            // 表单提交
+            document.getElementById('drinkForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addRecord();
+            });
+        }
+
+        // 过滤饮品类型
+        function filterDrinkTypes() {
+            document.querySelectorAll('.drink-type-option').forEach(option => {
+                if (option.dataset.category === currentCategory) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                    option.classList.remove('selected');
+                }
+            });
+            // 清除选择
+            selectedType = null;
+        }
+
+        // 添加记录
+        function addRecord() {
+            if (!selectedType) {
+                alert('请先选择一种饮品类型！');
+                return;
+            }
+
+            const record = {
+                id: Date.now(),
+                type: selectedType.name,
+                icon: selectedType.icon,
+                category: selectedType.category,
+                brand: document.getElementById('brand').value,
+                price: parseFloat(document.getElementById('price').value),
+                toppings: [...selectedToppings],
+                sugar: document.getElementById('sugar').value,
+                ice: document.getElementById('ice').value,
+                note: document.getElementById('note').value,
+                date: new Date().toISOString()
+            };
+
+            records.unshift(record);
+            localStorage.setItem('drinkRecords', JSON.stringify(records));
+
+            // 重置表单
+            document.getElementById('drinkForm').reset();
+            document.querySelectorAll('.drink-type-option').forEach(o => o.classList.remove('selected'));
+            document.querySelectorAll('.topping-tag').forEach(t => t.classList.remove('selected'));
+            selectedType = null;
+            selectedToppings = [];
+
+            renderRecords();
+            updateStats();
+        }
+
+        // 删除记录
+        function deleteRecord(id) {
+            if (confirm('确定要删除这条记录吗？')) {
+                records = records.filter(r => r.id !== id);
+                localStorage.setItem('drinkRecords', JSON.stringify(records));
+                renderRecords();
+                updateStats();
+            }
+        }
+
+        // 渲染记录列表
+        function renderRecords() {
+            const listContainer = document.getElementById('recordsList');
+
+            if (records.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">🧋</div>
+                        <p>还没有记录哦，快来添加第一杯饮品吧！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = records.map(record => {
+                const date = new Date(record.date);
+                const dateStr = `${date.getMonth() + 1}月${date.getDate()}日 ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+                const categoryIcon = record.category === 'coffee' ? '☕' : '🧋';
+                
+                return `
+                    <div class="record-item">
+                        <img src="${record.icon}" alt="${record.type}" class="record-icon">
+                        <div class="record-info">
+                            <h3>${categoryIcon} ${record.type} - ${record.brand}</h3>
+                            <div class="details">
+                                ${record.sugar} | ${record.ice}
+                                ${record.note ? `| ${record.note}` : ''}
+                            </div>
+                            ${record.toppings.length > 0 ? `
+                                <div class="toppings-list">
+                                    ${record.toppings.map(t => `<span class="topping-item">${t}</span>`).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="record-meta">
+                            <div class="price">¥${record.price.toFixed(1)}</div>
+                            <div class="date">${dateStr}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteRecord(${record.id})">删除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 更新统计
+        function updateStats() {
+            // 总杯数
+            document.getElementById('totalCount').textContent = records.length;
+
+            // 总花费
+            const totalSpent = records.reduce((sum, r) => sum + r.price, 0);
+            document.getElementById('totalSpent').textContent = `¥${totalSpent.toFixed(0)}`;
+
+            // 本月杯数
+            const now = new Date();
+            const thisMonthRecords = records.filter(r => {
+                const recordDate = new Date(r.date);
+                return recordDate.getMonth() === now.getMonth() && 
+                       recordDate.getFullYear() === now.getFullYear();
+            });
+            document.getElementById('thisMonth').textContent = thisMonthRecords.length;
+
+            // 最爱饮品
+            if (records.length > 0) {
+                const typeCount = {};
+                records.forEach(r => {
+                    typeCount[r.type] = (typeCount[r.type] || 0) + 1;
+                });
+                const favoriteType = Object.entries(typeCount)
+                    .sort((a, b) => b[1] - a[1])[0][0];
+                document.getElementById('favoriteType').textContent = favoriteType;
+            } else {
+                document.getElementById('favoriteType').textContent = '-';
+            }
+        }
+    </script>
+</body>
+</html>
